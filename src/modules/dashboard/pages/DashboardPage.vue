@@ -1,5 +1,6 @@
 <template>
-  <div class="min-h-screen p-4 sm:p-6 bg-page text-ink">
+  <!-- pb-24 no celular: espaço para o botão flutuante não cobrir o rodapé -->
+  <div class="min-h-screen p-4 pb-24 sm:p-6 bg-page text-ink">
     <!-- Header -->
     <header
       class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
@@ -63,7 +64,8 @@
         </button>
         <button
           @click="openModal = true"
-          class="h-9 px-4 cursor-pointer rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 transition"
+          title="Novo lançamento (N)"
+          class="hidden h-9 px-4 cursor-pointer rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-page transition sm:inline-flex sm:items-center"
         >
           + Novo Lançamento
         </button>
@@ -123,6 +125,7 @@
         @click="changeMonth(-1)"
         :disabled="loading"
         aria-label="Mês anterior"
+        title="Mês anterior (←)"
         class="h-9 w-9 rounded-lg cursor-pointer border border-line-strong text-ink-soft hover:bg-hover transition disabled:opacity-50"
       >
         ←
@@ -141,6 +144,7 @@
         @click="changeMonth(1)"
         :disabled="loading"
         aria-label="Próximo mês"
+        title="Próximo mês (→)"
         class="h-9 w-9 rounded-lg cursor-pointer border border-line-strong text-ink-soft hover:bg-hover transition disabled:opacity-50"
       >
         →
@@ -160,24 +164,38 @@
     </nav>
 
     <!-- Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <!-- No celular: Receitas e Despesas lado a lado, Saldo na linha toda -->
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3">
       <div
         v-for="(card, index) in cards"
         :key="card.label"
-        class="bg-card border border-line rounded-xl p-4"
+        :class="card.label === 'Saldo' ? 'col-span-2 md:col-span-1' : ''"
+        class="min-w-0 rounded-xl border border-line bg-card p-3 sm:p-4"
       >
         <h2 class="text-ink-muted text-sm">{{ card.label }}</h2>
         <div
           v-if="loading"
-          class="mt-2 h-8 w-32 rounded bg-skeleton animate-pulse"
+          class="mt-2 h-8 w-28 max-w-full rounded bg-skeleton animate-pulse"
         ></div>
         <p
           v-else
           :class="card.color"
           :style="{ animationDelay: `${index * 60}ms` }"
-          class="animate-fade-up text-2xl font-semibold tabular-nums"
+          class="animate-fade-up truncate text-lg font-semibold tabular-nums sm:text-2xl"
         >
           {{ formatCurrency(card.value) }}
+        </p>
+        <!-- Altura fixa: a linha aparece sem empurrar o layout -->
+        <p class="mt-0.5 h-4 truncate text-xs text-ink-muted">
+          <Transition name="fade">
+            <span v-if="!loading && card.delta" :title="card.delta.title">
+              <span :class="deltaToneClass[card.delta.tone]">
+                <span aria-hidden="true">{{ card.delta.arrow }}</span>
+                {{ card.delta.text }}
+              </span>
+              vs {{ comparisonLabel }}
+            </span>
+          </Transition>
         </p>
       </div>
     </div>
@@ -301,6 +319,30 @@
       @generated="recoveryRemaining = $event"
     />
 
+    <!-- Celular: ação principal sempre à mão, mesmo rolando a página -->
+    <Transition name="fade">
+      <button
+        v-if="!anyModalOpen"
+        type="button"
+        @click="openModal = true"
+        aria-label="Novo lançamento"
+        class="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-900/30 hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-page transition sm:hidden"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          class="h-6 w-6"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </Transition>
+
     <footer class="mt-8 pb-2 text-center text-xs text-ink-muted">
       © {{ new Date().getFullYear() }} Desenvolvido por
       <a
@@ -314,7 +356,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeMount, ref } from 'vue';
+import { computed, onBeforeMount, onMounted, onUnmounted, ref } from 'vue';
 import Modal from '../../../components/ui/Modal.vue';
 import ExpenseForm from '../../../components/transactions/ExpenseForm.vue';
 import { useTransactions } from '../../../composables/useTransactions';
@@ -329,6 +371,7 @@ import { getToken } from '../../../shared/auth/session';
 import {
   addMonths,
   formatMonthLabel,
+  formatShortMonth,
   getMonthRange,
   isSameMonth,
   lastMonthKeys,
@@ -421,15 +464,131 @@ const animatedIncome = useAnimatedNumber(incomeTotal);
 const animatedExpense = useAnimatedNumber(expenseTotal);
 const animatedBalance = useAnimatedNumber(balance);
 
-const cards = computed(() => [
-  { label: 'Receitas', value: animatedIncome.value, color: 'text-accent' },
-  { label: 'Despesas', value: animatedExpense.value, color: 'text-negative' },
-  {
-    label: 'Saldo',
-    value: animatedBalance.value,
-    color: balance.value < 0 ? 'text-negative' : 'text-info',
-  },
-]);
+// Comparação com o mês anterior, a partir da evolução (que já termina no mês
+// selecionado): não precisa de outra requisição.
+type DeltaTone = 'good' | 'bad' | 'neutral';
+interface CardDelta {
+  arrow: string;
+  text: string;
+  tone: DeltaTone;
+  title: string;
+}
+
+const deltaToneClass: Record<DeltaTone, string> = {
+  good: 'text-accent',
+  bad: 'text-negative',
+  neutral: 'text-ink-soft',
+};
+
+const comparison = computed(() => {
+  if (loadingEvolution.value) return null;
+  const months = evolutionMonths.value;
+  const current = months[months.length - 1];
+  const previous = months[months.length - 2];
+  if (!current || !previous || current.month !== monthKey(selectedMonth.value))
+    return null;
+  return { current, previous };
+});
+
+const comparisonLabel = computed(() =>
+  comparison.value ? formatShortMonth(comparison.value.previous.month) : '',
+);
+
+function toneFor(diff: number, higherIsGood: boolean): DeltaTone {
+  if (diff === 0) return 'neutral';
+  return diff > 0 === higherIsGood ? 'good' : 'bad';
+}
+
+function arrowFor(diff: number): string {
+  if (diff === 0) return '=';
+  return diff > 0 ? '▲' : '▼';
+}
+
+function percentDelta(
+  current: number,
+  previous: number,
+  higherIsGood: boolean,
+): CardDelta | null {
+  // Sem base no mês anterior a porcentagem não faz sentido
+  if (previous <= 0) return null;
+  const percent = Math.round(((current - previous) / previous) * 100);
+  return {
+    arrow: arrowFor(percent),
+    text: percent === 0 ? 'igual' : `${Math.abs(percent)}%`,
+    tone: toneFor(percent, higherIsGood),
+    title: `${formatShortMonth(comparison.value!.previous.month)}: ${formatCurrency(previous)}`,
+  };
+}
+
+// Saldo pode ser negativo: a diferença em reais é mais clara que porcentagem
+function amountDelta(current: number, previous: number): CardDelta {
+  const diff = Math.round((current - previous) * 100) / 100;
+  return {
+    arrow: arrowFor(diff),
+    text: diff === 0 ? 'igual' : formatCurrency(Math.abs(diff)),
+    tone: toneFor(diff, true),
+    title: `${formatShortMonth(comparison.value!.previous.month)}: ${formatCurrency(previous)}`,
+  };
+}
+
+const cards = computed(() => {
+  const c = comparison.value;
+  return [
+    {
+      label: 'Receitas',
+      value: animatedIncome.value,
+      color: 'text-accent',
+      delta: c ? percentDelta(c.current.income, c.previous.income, true) : null,
+    },
+    {
+      label: 'Despesas',
+      value: animatedExpense.value,
+      color: 'text-negative',
+      delta: c
+        ? percentDelta(c.current.expense, c.previous.expense, false)
+        : null,
+    },
+    {
+      label: 'Saldo',
+      value: animatedBalance.value,
+      color: balance.value < 0 ? 'text-negative' : 'text-info',
+      delta: c ? amountDelta(c.current.balance, c.previous.balance) : null,
+    },
+  ];
+});
+
+const anyModalOpen = computed(
+  () =>
+    openModal.value ||
+    openRecoveryModal.value ||
+    openBudgetModal.value ||
+    openCardModal.value ||
+    invoiceToShow.value !== null ||
+    expenseToEdit.value !== null ||
+    expenseToDelete.value !== null,
+);
+
+// Atalhos: ← / → trocam o mês, N abre um novo lançamento
+function onShortcut(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (anyModalOpen.value) return;
+  const target = e.target as HTMLElement | null;
+  if (
+    target &&
+    (target.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  )
+    return;
+
+  if (e.key === 'ArrowLeft' && !loading.value) changeMonth(-1);
+  else if (e.key === 'ArrowRight' && !loading.value) changeMonth(1);
+  else if (e.key === 'n' || e.key === 'N') openModal.value = true;
+  else return;
+  e.preventDefault();
+}
+
+onMounted(() => window.addEventListener('keydown', onShortcut));
+onUnmounted(() => window.removeEventListener('keydown', onShortcut));
 
 const authService = new AuthService();
 
