@@ -1,9 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import LoginPage from '../modules/auth/pages/LoginPage.vue';
-import RegisterPage from '../modules/auth/pages/RegisterPage.vue';
-import ForgotPasswordPage from '../modules/auth/pages/ForgotPasswordPage.vue';
-import DashboardPage from '../modules/dashboard/pages/DashboardPage.vue';
 import { getToken } from '../shared/auth/session';
+
+// O login vai no pacote principal (é a porta de entrada). As outras páginas
+// são baixadas só quando abertas: assim o login não carrega o ApexCharts,
+// que fica no pacote do dashboard.
+const RegisterPage = () => import('../modules/auth/pages/RegisterPage.vue');
+const ForgotPasswordPage = () =>
+  import('../modules/auth/pages/ForgotPasswordPage.vue');
+const DashboardPage = () =>
+  import('../modules/dashboard/pages/DashboardPage.vue');
 
 const routes = [
   {
