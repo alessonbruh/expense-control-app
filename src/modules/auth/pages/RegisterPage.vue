@@ -286,7 +286,7 @@ function finishRegister() {
 
 <style scoped>
 .bg-login-side {
-  background-image: url('../../../assets/auth-left.png');
+  background-image: url('../../../assets/auth-left.webp');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;

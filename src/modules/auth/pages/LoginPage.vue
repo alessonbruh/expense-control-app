@@ -143,7 +143,7 @@ function togglePassword() {
   }
 }
 .bg-login-side {
-  background-image: url('../../../assets/auth-left.png');
+  background-image: url('../../../assets/auth-left.webp');
   background-size: cover; /* cobre toda a div */
   background-position: center; /* centraliza a imagem */
   background-repeat: no-repeat;
