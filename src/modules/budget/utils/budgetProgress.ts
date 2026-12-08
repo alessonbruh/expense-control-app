@@ -1,6 +1,6 @@
-import type { BudgetDTO } from '../../budget/dto/BudgetDTO';
+import type { BudgetDTO } from '../dto/BudgetDTO';
 import type { ExpenseResponseDTO } from '../../expense/dto/ExpenseResponseDTO';
-import { monthAmount } from './summarizeMonth';
+import { monthAmount } from '../../dashboard/utils/summarizeMonth';
 
 export type BudgetLevel = 'ok' | 'warning' | 'over';
 

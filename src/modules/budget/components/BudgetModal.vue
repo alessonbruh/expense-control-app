@@ -65,8 +65,8 @@ import { ref, watch } from 'vue';
 import Modal from '../../../components/ui/Modal.vue';
 import { CategoryService } from '../../category/services/categoryService';
 import type { CategoryResponseDTO } from '../../category/dtos/CategoryResponseDTO';
-import { BudgetService } from '../../budget/services/budgetService';
-import type { BudgetDTO } from '../../budget/dto/BudgetDTO';
+import { BudgetService } from '../services/budgetService';
+import type { BudgetDTO } from '../dto/BudgetDTO';
 import { getToken } from '../../../shared/auth/session';
 import { useToast } from '../../../composables/useToast';
 

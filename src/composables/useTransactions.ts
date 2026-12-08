@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { readonly, ref } from 'vue';
 import { ExpenseService } from '../modules/expense/services/ExpenseService';
 import type {
   ExpenseDTO,
@@ -9,6 +9,7 @@ import type {
 import { getToken } from '../shared/auth/session';
 
 const service = new ExpenseService();
+const changes = ref(0);
 
 export function useTransactions() {
   const loading = ref(false);
@@ -17,14 +18,18 @@ export function useTransactions() {
     payload: CreateExpensePayload,
   ): Promise<ExpenseDTO> {
     const token = getToken();
-    return service.createExpense(payload, token);
+    const created = await service.createExpense(payload, token);
+    changes.value++;
+    return created;
   }
 
   async function updateTransaction(
     payload: UpdateExpensePayload,
   ): Promise<ExpenseDTO> {
     const token = getToken();
-    return service.updateExpense(payload, token);
+    const updated = await service.updateExpense(payload, token);
+    changes.value++;
+    return updated;
   }
 
   async function getTransactionsByDate(start: string, end: string) {
@@ -34,7 +39,8 @@ export function useTransactions() {
 
   async function deleteTransaction(id: string): Promise<void> {
     const token = getToken();
-    return service.deleteExpense(id, token);
+    await service.deleteExpense(id, token);
+    changes.value++;
   }
 
   return {
@@ -42,6 +48,7 @@ export function useTransactions() {
     updateTransaction,
     deleteTransaction,
     getTransactionsByDate,
+    changes: readonly(changes),
     loading,
   };
 }
