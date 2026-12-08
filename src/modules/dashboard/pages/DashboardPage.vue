@@ -1,15 +1,18 @@
 <template>
-  <!-- pb-24 no celular: espaço para o botão flutuante não cobrir o rodapé -->
   <div class="min-h-screen p-4 pb-24 sm:p-6 bg-page text-ink">
+    <!-- pb-24 no celular: espaço para o botão flutuante não cobrir o rodapé -->
     <!-- Header -->
     <header
       class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
     >
       <div class="flex min-w-0 items-center gap-3">
-        <div
-          class="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full bg-emerald-600 text-lg font-semibold text-white"
-          :title="user ? `${user.name} (${user.email})` : undefined"
-          aria-hidden="true"
+        <router-link
+          to="/account"
+          class="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full bg-emerald-600 text-lg font-semibold text-white hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-page transition"
+          :title="
+            user ? `Minha conta: ${user.name} (${user.email})` : 'Minha conta'
+          "
+          aria-label="Minha conta"
         >
           <span v-if="initials">{{ initials }}</span>
           <svg
@@ -26,7 +29,7 @@
             <circle cx="12" cy="8" r="4" />
             <path d="M4 21a8 8 0 0 1 16 0" />
           </svg>
-        </div>
+        </router-link>
         <div class="min-w-0">
           <h1 class="truncate text-2xl font-bold sm:text-3xl">
             {{ displayName ? `Olá, ${displayName}!` : 'Olá!' }}
@@ -39,11 +42,10 @@
 
       <div class="flex items-center gap-2">
         <ThemeToggle />
-        <button
-          type="button"
-          @click="openRecoveryModal = true"
-          title="Códigos de recuperação de senha"
-          aria-label="Códigos de recuperação de senha"
+        <router-link
+          to="/account"
+          title="Minha conta"
+          aria-label="Minha conta"
           class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-card text-ink-soft hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition"
         >
           <svg
@@ -57,11 +59,10 @@
             class="h-5 w-5"
             aria-hidden="true"
           >
-            <circle cx="7.5" cy="15.5" r="5.5" />
-            <path d="m21 2-9.6 9.6" />
-            <path d="m15.5 7.5 3 3L22 7l-3-3" />
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
           </svg>
-        </button>
+        </router-link>
         <button
           @click="openModal = true"
           title="Novo lançamento (N)"
@@ -350,7 +351,8 @@
         target="_blank"
         rel="noopener noreferrer"
         class="font-medium text-ink-soft hover:underline"
-      >Alesson Bruno</a>
+        >Alesson Bruno</a
+      >
     </footer>
   </div>
 </template>

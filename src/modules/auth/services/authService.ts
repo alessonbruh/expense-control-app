@@ -38,6 +38,23 @@ export interface GenerateRecoveryCodesResponse {
   recoveryCodes: string[];
 }
 
+export interface ProfileDTO {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface UpdateProfileData {
+  name?: string;
+  email?: string;
+  currentPassword?: string;
+}
+
+export interface ChangePasswordData {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface AuthResponse {
   user: {
     id: string;
@@ -154,6 +171,20 @@ export class AuthService {
 
   async me(token: string | null): Promise<{ name: string; email: string }> {
     return this.authenticated('', 'GET', token);
+  }
+
+  async updateProfile(
+    token: string | null,
+    data: UpdateProfileData,
+  ): Promise<{ message: string; user: ProfileDTO }> {
+    return this.authenticated('', 'PUT', token, data);
+  }
+
+  async changePassword(
+    token: string | null,
+    data: ChangePasswordData,
+  ): Promise<{ message: string }> {
+    return this.authenticated('/password', 'PUT', token, data);
   }
 
   async getRecoveryCodesStatus(
