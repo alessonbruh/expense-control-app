@@ -1,5 +1,34 @@
 <template>
   <div class="flex h-full flex-col">
+    <div
+      role="tablist"
+      aria-label="Tipo de lançamento"
+      class="mb-4 grid grid-cols-2 gap-1 rounded-lg border border-line bg-page p-1"
+    >
+      <button
+        v-for="option in tabs"
+        :key="option.value"
+        type="button"
+        role="tab"
+        :aria-selected="tab === option.value"
+        @click="tab = option.value"
+        :class="
+          tab === option.value
+            ? 'bg-card text-ink shadow-sm'
+            : 'text-ink-muted hover:text-ink'
+        "
+        class="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition"
+      >
+        {{ option.label }}
+        <span
+          :class="tab === option.value ? option.countClass : 'text-ink-muted'"
+          class="tabular-nums text-xs"
+        >
+          {{ option.count }}
+        </span>
+      </button>
+    </div>
+
     <header class="mb-4 flex items-start justify-between gap-3">
       <div class="min-w-0">
         <h2 class="truncate font-semibold" :title="title">{{ title }}</h2>
@@ -11,7 +40,7 @@
       </div>
       <Transition name="fade">
         <span
-          v-if="categories.length"
+          v-if="isFiltered"
           class="shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-accent"
         >
           Filtrado
@@ -20,7 +49,7 @@
     </header>
 
     <p
-      v-if="!categories.length && rows.length"
+      v-if="tab === 'expense' && !categories.length && rows.length"
       class="mb-3 text-xs text-ink-muted"
     >
       Clique numa fatia do gráfico para ver só uma categoria.
@@ -30,7 +59,11 @@
       v-if="rows.length === 0"
       class="flex flex-1 items-center justify-center py-10 text-ink-muted"
     >
-      Nenhuma despesa neste mês.
+      {{
+        tab === 'income'
+          ? 'Nenhuma receita neste mês.'
+          : 'Nenhuma despesa neste mês.'
+      }}
     </p>
 
     <TransitionGroup
@@ -56,8 +89,11 @@
           </p>
         </div>
         <div class="flex shrink-0 items-center gap-1">
-          <span class="text-sm font-semibold text-negative">
-            {{ formatCurrency(row.amount) }}
+          <span
+            :class="tab === 'income' ? 'text-accent' : 'text-negative'"
+            class="text-sm font-semibold tabular-nums"
+          >
+            {{ tab === 'income' ? '+' : '' }}{{ formatCurrency(row.amount) }}
           </span>
           <button
             type="button"
@@ -112,7 +148,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { ExpenseResponseDTO } from '../../expense/dto/ExpenseResponseDTO';
 import {
   isImmediatePayment,
@@ -133,25 +169,60 @@ const emit = defineEmits<{
   delete: [row: ExpenseRow];
 }>();
 
+type Tab = 'expense' | 'income';
+
+const tab = ref<Tab>('expense');
+
+watch(
+  () => props.categories,
+  categories => {
+    if (categories.length) tab.value = 'expense';
+  },
+);
+
 function describeDates(expense: ExpenseResponseDTO): string {
   const installment = expense.installments[0];
   if (isImmediatePayment(expense.paymentMethod) || !installment)
     return `dia ${formatDueDay(expense.date)}`;
 
-  const due = `vence ${formatDueDay(installment.dueDate)}`;
+  const verb = expense.category.type === 'income' ? 'recebe' : 'vence';
+  const due = `${verb} ${formatDueDay(installment.dueDate)}`;
   return expense.creditCard
     ? `compra ${formatDueDay(expense.date)} · ${due}`
     : due;
 }
 
-// Só despesas: é o que o gráfico ao lado mostra
+const countByType = computed(() => {
+  const counts: Record<Tab, number> = { expense: 0, income: 0 };
+  for (const expense of props.expenses) counts[expense.category.type]++;
+  return counts;
+});
+
+const tabs = computed(() => [
+  {
+    value: 'expense' as const,
+    label: 'Despesas',
+    count: countByType.value.expense,
+    countClass: 'text-negative',
+  },
+  {
+    value: 'income' as const,
+    label: 'Receitas',
+    count: countByType.value.income,
+    countClass: 'text-accent',
+  },
+]);
+
+const isFiltered = computed(
+  () => tab.value === 'expense' && props.categories.length > 0,
+);
+
 const rows = computed(() =>
   props.expenses
     .filter(
       expense =>
-        expense.category.type === 'expense' &&
-        (props.categories.length === 0 ||
-          props.categories.includes(expense.category.name)),
+        expense.category.type === tab.value &&
+        (!isFiltered.value || props.categories.includes(expense.category.name)),
     )
     .map(expense => {
       const installment = expense.installments[0];
@@ -181,9 +252,12 @@ const total = computed(() =>
 );
 
 // Com uma categoria só, repetir o nome em cada linha não acrescenta nada
-const showCategory = computed(() => props.categories.length !== 1);
+const showCategory = computed(
+  () => !isFiltered.value || props.categories.length !== 1,
+);
 
 const title = computed(() => {
+  if (tab.value === 'income') return 'Receitas do mês';
   if (props.categories.length === 0) return 'Despesas do mês';
   if (props.categories.length <= 3) return props.categories.join(', ');
   return `${props.categories.length} categorias`;
