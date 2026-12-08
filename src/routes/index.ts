@@ -10,6 +10,7 @@ const ForgotPasswordPage = () =>
   import('../modules/auth/pages/ForgotPasswordPage.vue');
 const DashboardPage = () =>
   import('../modules/dashboard/pages/DashboardPage.vue');
+const AccountPage = () => import('../modules/account/pages/AccountPage.vue');
 
 const routes = [
   {
@@ -35,6 +36,12 @@ const routes = [
     path: '/dashboard',
     name: 'Dashboard',
     component: DashboardPage,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/account',
+    name: 'Account',
+    component: AccountPage,
     meta: { requiresAuth: true },
   },
 ];
