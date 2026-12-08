@@ -1,112 +1,58 @@
 <template>
   <form @submit.prevent="save" class="space-y-5">
-    <!-- Tipo + Valor -->
-    <div class="grid grid-cols-2 gap-3">
-      <div>
-        <label class="block mb-1.5 text-sm font-medium text-ink-soft">
-          Tipo
-        </label>
+    <div
+      role="radiogroup"
+      aria-label="Tipo de lançamento"
+      class="grid grid-cols-2 gap-1 rounded-lg border border-line bg-page p-1"
+    >
+      <button
+        v-for="option in typeOptions"
+        :key="option.value"
+        type="button"
+        role="radio"
+        :aria-checked="form.type === option.value"
+        @click="form.type = option.value"
+        :class="
+          form.type === option.value
+            ? option.activeClass
+            : 'text-ink-muted hover:text-ink'
+        "
+        class="h-9 cursor-pointer rounded-md text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition"
+      >
+        {{ option.label }}
+      </button>
+    </div>
 
-        <select
-          v-model="form.type"
-          class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-        >
-          <option value="income">Receita</option>
-          <option value="expense">Despesa</option>
-        </select>
+    <div class="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div>
+        <label :for="`${fieldId}-amount`" :class="labelClass">Valor</label>
+        <CurrencyInput :id="`${fieldId}-amount`" v-model="form.amount" />
       </div>
 
       <div>
-        <label class="block mb-1.5 text-sm font-medium text-ink-soft">
-          Valor
+        <label :for="`${fieldId}-description`" :class="labelClass">
+          Descrição
+          <span class="font-normal text-ink-muted">(opcional)</span>
         </label>
-
         <input
-          v-model="form.amount"
-          type="number"
-          step="0.01"
-          placeholder="0,00"
-          class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+          :id="`${fieldId}-description`"
+          v-model="form.description"
+          :placeholder="
+            form.type === 'income' ? 'Ex.: Salário' : 'Ex.: Supermercado'
+          "
+          :class="fieldClass"
         />
       </div>
     </div>
 
     <div>
-      <label class="block mb-1.5 text-sm font-medium text-ink-soft">
-        Forma de pagamento
-      </label>
+      <label :for="`${fieldId}-category`" :class="labelClass">Categoria</label>
 
       <select
-        v-model="form.paymentMethod"
-        class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-      >
-        <option :value="null" disabled>Selecione uma forma de pagamento</option>
-        <option
-          v-for="method in paymentMethods"
-          :key="method.value"
-          :value="method.value"
-        >
-          {{ method.label }}
-        </option>
-      </select>
-    </div>
-    <Transition name="expand">
-      <div v-if="isCreditCard">
-        <label class="block mb-1.5 text-sm font-medium text-ink-soft">
-          Cartão
-        </label>
-
-        <select
-          v-model="form.creditCardId"
-          :disabled="loadingCategories"
-          class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-50"
-        >
-          <option :value="null">Cartão não cadastrado</option>
-          <option v-for="card in creditCards" :key="card.id" :value="card.id">
-            {{ card.name }}
-          </option>
-        </select>
-
-        <p
-          v-if="!loadingCategories && creditCards.length === 0"
-          class="text-xs text-ink-muted mt-2"
-        >
-          Cadastre seus cartões em "Cartões" no painel para lançar as compras
-          direto na fatura.
-        </p>
-      </div>
-    </Transition>
-    <Transition name="expand">
-      <div v-if="isCreditCard">
-        <label class="block mb-1.5 text-sm font-medium text-ink-soft">
-          Parcelas
-        </label>
-
-        <select
-          v-model="form.installments"
-          class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-        >
-          <option v-for="number in 12" :key="number" :value="number">
-            {{ number }}x
-          </option>
-        </select>
-
-        <Transition name="fade">
-          <p v-if="installmentsPreview" class="text-sm text-ink-muted mt-2">
-            {{ installmentsPreview }}
-          </p>
-        </Transition>
-      </div>
-    </Transition>
-    <div>
-      <label class="block mb-1.5 text-sm font-medium text-ink-soft">
-        Categoria
-      </label>
-
-      <select
+        :id="`${fieldId}-category`"
         v-model="form.categoryId"
         :disabled="loadingCategories"
-        class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-50"
+        :class="fieldClass"
       >
         <option value="" disabled>
           {{
@@ -129,45 +75,105 @@
     </div>
 
     <div>
+      <label :for="`${fieldId}-method`" :class="labelClass">
+        {{ form.type === 'income' ? 'Recebido via' : 'Forma de pagamento' }}
+      </label>
+
+      <select
+        :id="`${fieldId}-method`"
+        v-model="form.paymentMethod"
+        :class="fieldClass"
+      >
+        <option :value="null" disabled>Selecione uma forma de pagamento</option>
+        <option
+          v-for="method in paymentMethods"
+          :key="method.value"
+          :value="method.value"
+        >
+          {{ method.label }}
+        </option>
+      </select>
+    </div>
+    <Transition name="expand">
+      <div v-if="isCreditCard">
+        <label :for="`${fieldId}-card`" :class="labelClass">Cartão</label>
+
+        <select
+          :id="`${fieldId}-card`"
+          v-model="form.creditCardId"
+          :disabled="loadingCategories"
+          :class="fieldClass"
+        >
+          <option :value="null">Cartão não cadastrado</option>
+          <option v-for="card in creditCards" :key="card.id" :value="card.id">
+            {{ card.name }}
+          </option>
+        </select>
+
+        <p
+          v-if="!loadingCategories && creditCards.length === 0"
+          class="text-xs text-ink-muted mt-2"
+        >
+          Cadastre seus cartões na página "Cartões" para lançar as compras
+          direto na fatura.
+        </p>
+      </div>
+    </Transition>
+    <Transition name="expand">
+      <div v-if="isCreditCard">
+        <label :for="`${fieldId}-installments`" :class="labelClass">
+          Parcelas
+        </label>
+
+        <select
+          :id="`${fieldId}-installments`"
+          v-model="form.installments"
+          :class="fieldClass"
+        >
+          <option v-for="number in 12" :key="number" :value="number">
+            {{ number }}x
+          </option>
+        </select>
+
+        <Transition name="fade">
+          <p v-if="installmentsPreview" class="text-sm text-ink-muted mt-2">
+            {{ installmentsPreview }}
+          </p>
+        </Transition>
+      </div>
+    </Transition>
+    <div>
       <div class="grid gap-3" :class="needsDueDate ? 'grid-cols-2' : ''">
         <div>
-          <label class="block mb-1.5 text-sm font-medium text-ink-soft">
+          <label :for="`${fieldId}-date`" :class="labelClass">
             {{ selectedCard ? 'Data da compra' : 'Data' }}
           </label>
 
           <input
+            :id="`${fieldId}-date`"
             v-model="form.date"
             type="date"
-            class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 pr-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+            :class="fieldClass"
           />
         </div>
 
         <div v-if="needsDueDate">
-          <label class="block mb-1.5 text-sm font-medium text-ink-soft">
+          <label :for="`${fieldId}-due`" :class="labelClass">
             {{
               form.installments > 1 ? 'Vencimento da 1ª parcela' : 'Vencimento'
             }}
           </label>
 
           <input
+            :id="`${fieldId}-due`"
             v-model="form.firstDueDate"
             type="date"
-            class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 pr-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+            :class="fieldClass"
           />
         </div>
       </div>
 
       <p v-if="dateHint" class="text-sm text-ink-muted mt-2">{{ dateHint }}</p>
-    </div>
-
-    <div>
-      <label class="block mb-1.5 text-sm font-medium text-ink-soft"> </label>
-
-      <input
-        v-model="form.description"
-        placeholder="Descrição (opcional)"
-        class="w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-      />
     </div>
 
     <Transition name="expand">
@@ -200,7 +206,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { computed, onMounted, reactive, ref, useId, watch } from 'vue';
+import CurrencyInput from '../ui/CurrencyInput.vue';
+import {
+  getLastPayment,
+  saveLastPayment,
+} from '../../modules/expense/utils/lastPayment';
 import type {
   ExpenseDTO,
   CreateExpensePayload,
@@ -245,12 +256,41 @@ const emit = defineEmits<{
 }>();
 
 const isEditing = computed(() => !!props.initial?.id);
+const lastPayment = isEditing.value ? null : getLastPayment();
+
+const fieldId = useId();
+const labelClass = 'block mb-1.5 text-sm font-medium text-ink-soft';
+const fieldClass =
+  'w-full bg-field border border-line-strong text-ink rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 disabled:opacity-50';
+
+type TransactionType = 'income' | 'expense';
+
+const typeOptions: {
+  value: TransactionType;
+  label: string;
+  activeClass: string;
+}[] = [
+  {
+    value: 'expense',
+    label: 'Despesa',
+    activeClass: 'bg-red-500/15 text-negative ring-1 ring-red-500/40',
+  },
+  {
+    value: 'income',
+    label: 'Receita',
+    activeClass: 'bg-emerald-500/15 text-accent ring-1 ring-emerald-500/40',
+  },
+];
 
 const form = reactive({
-  type: (props.initial?.category?.type ?? 'expense') as 'income' | 'expense',
+  type: (props.initial?.category?.type ?? 'expense') as TransactionType,
   categoryId: props.initial?.categoryId ?? props.initial?.category?.id ?? '',
-  amount: props.initial?.amount ?? '',
-  paymentMethod: (props.initial?.paymentMethod ?? null) as PaymentMethod | null,
+  amount: (props.initial?.amount != null
+    ? Number(props.initial.amount)
+    : null) as number | null,
+  paymentMethod: (props.initial?.paymentMethod ??
+    lastPayment?.paymentMethod ??
+    null) as PaymentMethod | null,
   installments: 1,
   date: toDateInput(new Date()),
   firstDueDate: toDateInput(new Date()),
@@ -293,6 +333,14 @@ onMounted(async () => {
     ]);
     categories.value = categoryList;
     creditCards.value = cardList;
+
+    const lastCardId = lastPayment?.creditCardId;
+    if (
+      lastCardId &&
+      form.paymentMethod === PaymentMethod.CREDIT_CARD &&
+      cardList.some(card => card.id === lastCardId)
+    )
+      form.creditCardId = lastCardId;
 
     // Se for edição, busca o lançamento completo (com todas as parcelas)
     if (props.initial?.id) {
@@ -433,6 +481,10 @@ async function save() {
         ...(needsDueDate.value && { firstDueDate: form.firstDueDate }),
       };
       saved = await createTransaction(payload);
+      saveLastPayment({
+        paymentMethod: form.paymentMethod,
+        creditCardId: form.creditCardId,
+      });
     }
     toast.success(
       isEditing.value

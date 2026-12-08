@@ -1,17 +1,6 @@
 <template>
-  <div class="min-h-screen bg-page p-4 pb-10 text-ink sm:p-6">
+  <div class="p-4 sm:p-6">
     <div class="mx-auto max-w-2xl">
-      <header class="mb-6 flex items-center justify-between gap-3">
-        <router-link
-          to="/dashboard"
-          class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-strong bg-card px-3 text-sm font-medium text-ink-soft hover:bg-hover hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition"
-        >
-          <span aria-hidden="true">←</span>
-          Painel
-        </router-link>
-        <ThemeToggle />
-      </header>
-
       <div class="mb-6 flex min-w-0 items-center gap-4">
         <div
           class="flex h-16 w-16 shrink-0 select-none items-center justify-center rounded-full bg-emerald-600 text-2xl font-semibold text-white"
@@ -19,12 +8,13 @@
         >
           {{ initials || '?' }}
         </div>
-        <div class="min-w-0">
+        <div class="min-w-0 flex-1">
           <h1 class="truncate text-2xl font-bold sm:text-3xl">Minha conta</h1>
           <p class="truncate text-sm text-ink-muted sm:text-base">
             {{ user?.email ?? 'Carregando...' }}
           </p>
         </div>
+        <ThemeToggle class="shrink-0 md:hidden" />
       </div>
 
       <div class="space-y-4">
@@ -258,13 +248,24 @@
                 Encerre o acesso em todos eles, inclusive neste.
               </p>
             </div>
-            <button
-              type="button"
-              @click="openLogoutAll = true"
-              class="h-9 shrink-0 cursor-pointer rounded-lg border border-red-500/50 px-4 text-sm font-medium text-negative hover:bg-red-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 transition"
-            >
-              Sair de todos os dispositivos
-            </button>
+            <div class="flex shrink-0 flex-col gap-2 sm:items-end">
+              <button
+                type="button"
+                @click="logout()"
+                :disabled="loggingOut"
+                :class="secondaryButtonClass"
+                class="disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Sair da conta
+              </button>
+              <button
+                type="button"
+                @click="openLogoutAll = true"
+                class="h-9 shrink-0 cursor-pointer rounded-lg border border-red-500/50 px-4 text-sm font-medium text-negative hover:bg-red-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 transition"
+              >
+                Sair de todos os dispositivos
+              </button>
+            </div>
           </div>
         </section>
       </div>

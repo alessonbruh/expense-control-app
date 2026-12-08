@@ -124,8 +124,8 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import Modal from '../../../components/ui/Modal.vue';
-import type { CreditCardDTO } from '../../creditCard/dto/CreditCardDTO';
-import { CreditCardService } from '../../creditCard/services/creditCardService';
+import type { CreditCardDTO } from '../dto/CreditCardDTO';
+import { CreditCardService } from '../services/creditCardService';
 import { useToast } from '../../../composables/useToast';
 
 const props = defineProps<{ modelValue: boolean; cards: CreditCardDTO[] }>();

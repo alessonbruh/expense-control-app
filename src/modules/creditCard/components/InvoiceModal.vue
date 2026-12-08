@@ -102,9 +102,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import Modal from '../../../components/ui/Modal.vue';
-import type { InvoiceDTO } from '../../creditCard/dto/CreditCardDTO';
-import { CreditCardService } from '../../creditCard/services/creditCardService';
-import { invoiceStatusLabels } from '../../creditCard/utils/invoice';
+import type { InvoiceDTO } from '../dto/CreditCardDTO';
+import { CreditCardService } from '../services/creditCardService';
+import { invoiceStatusLabels } from '../utils/invoice';
 import { installmentStatusLabels } from '../../../shared/enums/installment-status';
 import { useToast } from '../../../composables/useToast';
 import { formatCurrency } from '../../../shared/utils/format';

@@ -13,7 +13,7 @@
         @click="emit('manage')"
         class="h-9 shrink-0 cursor-pointer rounded-lg border border-line-strong bg-card px-3 text-sm font-medium text-ink-soft hover:bg-hover hover:text-ink transition"
       >
-        Cartões
+        Gerenciar cartões
       </button>
     </header>
 
@@ -91,11 +91,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type {
-  InvoiceDTO,
-  InvoiceStatus,
-} from '../../creditCard/dto/CreditCardDTO';
-import { invoiceStatusLabels } from '../../creditCard/utils/invoice';
+import type { InvoiceDTO, InvoiceStatus } from '../dto/CreditCardDTO';
+import { invoiceStatusLabels } from '../utils/invoice';
 import { formatCurrency } from '../../../shared/utils/format';
 import { formatDueDay } from '../../../shared/utils/date';
 
